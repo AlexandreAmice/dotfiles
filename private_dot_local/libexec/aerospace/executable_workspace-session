@@ -94,6 +94,11 @@ def group_by(windows, identity):
 def restore_plan(saved, current):
     saved_left, current_left = set(saved), set(current)
     plan = []
+    # macOS can reopen the entire desktop on whichever workspace is active.
+    landing_workspaces = {window.workspace for window in current}
+    restore_from = {"1"}
+    if len(landing_workspaces) == 1:
+        restore_from.update(landing_workspaces)
     for identity in (Window.live_identity, Window.titled_identity):
         saved_groups = group_by(saved_left, identity)
         current_groups = group_by(current_left, identity)
@@ -102,7 +107,7 @@ def restore_plan(saved, current):
             if len(before) == len(after) == 1:
                 saved_left.remove(before[0])
                 current_left.remove(after[0])
-                if after[0].workspace == "1" and before[0].workspace != "1":
+                if after[0].workspace in restore_from and before[0].workspace != after[0].workspace:
                     plan.append((after[0].id, before[0].workspace))
     return sorted(plan)
 

@@ -140,18 +140,8 @@
     "when": "isMac && editorTextFocus && !terminalFocus"
   },
   {
-    "key": "ctrl+h",
-    "command": "editor.action.startFindReplaceAction",
-    "when": "isMac && editorTextFocus && !terminalFocus"
-  },
-  {
     "key": "ctrl+d",
     "command": "editor.action.addSelectionToNextFindMatch",
-    "when": "isMac && editorTextFocus && !terminalFocus"
-  },
-  {
-    "key": "ctrl+l",
-    "command": "expandLineSelection",
     "when": "isMac && editorTextFocus && !terminalFocus"
   },
   {
@@ -223,6 +213,77 @@
     "key": "ctrl+delete",
     "command": "deleteWordRight",
     "when": "isMac && editorTextFocus && !terminalFocus"
+  },
+  {
+    "key": "ctrl+h",
+    "command": "workbench.action.focusLeftGroupWithoutWrap",
+    "when": "isMac && editorAreaFocus && !terminalFocus"
+  },
+  {
+    "key": "ctrl+j",
+    "command": "workbench.action.focusBelowGroupWithoutWrap",
+    "when": "isMac && editorAreaFocus && !terminalFocus"
+  },
+  {
+    "key": "ctrl+k",
+    "command": "workbench.action.focusAboveGroupWithoutWrap",
+    "when": "isMac && editorAreaFocus && !terminalFocus"
+  },
+  {
+    "key": "ctrl+l",
+    "command": "workbench.action.focusRightGroupWithoutWrap",
+    "when": "isMac && editorAreaFocus && !terminalFocus"
+  },
+  {
+    "key": "alt+h",
+    "command": "workbench.action.previousEditorInGroup",
+    "when": "isMac && !terminalFocus"
+  },
+  {
+    "key": "alt+k",
+    "command": "workbench.action.previousEditorInGroup",
+    "when": "isMac && !terminalFocus"
+  },
+  {
+    "key": "alt+j",
+    "command": "workbench.action.nextEditorInGroup",
+    "when": "isMac && !terminalFocus"
+  },
+  {
+    "key": "alt+l",
+    "command": "workbench.action.nextEditorInGroup",
+    "when": "isMac && !terminalFocus"
+  },
+  {
+    "key": "alt+shift+k",
+    "command": "claude-vscode.insertAtMention",
+    "when": "isMac && editorTextFocus && !terminalFocus",
+    "args": "mentionKey"
+  },
+  {
+    "key": "alt+q",
+    "command": "workbench.action.closeActiveEditor",
+    "when": "isMac && !terminalFocus"
+  },
+  {
+    "key": "ctrl+alt+b",
+    "command": "workbench.action.splitEditorRight",
+    "when": "isMac && editorAreaFocus && !terminalFocus"
+  },
+  {
+    "key": "ctrl+alt+v",
+    "command": "workbench.action.splitEditorDown",
+    "when": "isMac && editorAreaFocus && !terminalFocus"
+  },
+  {
+    "key": "ctrl+alt+f",
+    "command": "workbench.action.toggleMaximizeEditorGroup",
+    "when": "isMac && editorAreaFocus && !terminalFocus && multipleEditorGroups"
+  },
+  {
+    "key": "ctrl+alt+q",
+    "command": "workbench.action.closeEditorsAndGroup",
+    "when": "isMac && editorAreaFocus && !terminalFocus && multipleEditorGroups"
   },
   {
     "key": "ctrl+1",

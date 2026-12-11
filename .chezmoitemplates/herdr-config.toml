@@ -32,6 +32,7 @@ remote_image_paste = "ctrl+alt+shift+v"
 previous_tab = ["prefix+p", "alt+h", "alt+k"]
 next_tab = ["prefix+n", "alt+l", "alt+j"]
 switch_tab = ["prefix+1..9", "alt+1..9"]
+close_tab = ["prefix+shift+x", "alt+q"]
 
 # Keep Herdr's prefix bindings while adding the direct pane vocabulary used by
 # tmux. Ghostty maps Ctrl-Backspace separately, so H/J/K/L are all

@@ -152,8 +152,10 @@ when it first opens.
 
 On macOS, Hammerspoon saves AeroSpace workspace assignments locally. When
 AeroSpace restarts, its worker gives applications 30 seconds to reopen before
-restoring matching windows from workspace 1. Snapshots contain window titles
-and stay in the local AeroSpace state directory. The native menu bar auto-hides and SketchyBar displays the
+restoring matching windows. If they all reopen on one workspace, the worker
+restores assignments from there. For a mixed layout, it only moves matches from
+workspace 1. Snapshots contain window titles and stay in the local AeroSpace
+state directory. The native menu bar auto-hides and SketchyBar displays the
 workspaces at the top edge and JankyBorders outlines the focused window on macOS 14 and later.
 
 The installer also installs Claude Code. Bash and Zsh share the `codey` and
@@ -291,6 +293,7 @@ appearance permissions and reload requirements.
 - [Architecture](docs/architecture.md)
 - [Profiles and portability](docs/profiles.md)
 - [Keybinding conventions](docs/keybindings.md)
+- [Mac navigation cheat sheet](docs/navigation/README.md)
 - [Herdr agent workspaces](docs/herdr.md)
 - [Wallpaper assets and provenance](docs/wallpapers.md)
 - [Roadmap and hardware qualification](docs/roadmap.md)

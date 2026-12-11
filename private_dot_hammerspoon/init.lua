@@ -37,6 +37,23 @@ local navigationKeys = {
     ["end"] = {key = "down", modifier = "cmd"},
 }
 local heldShortcuts = {}
+local finderTabs = {
+    h = {"tab", {ctrl = true, shift = true}}, k = {"tab", {ctrl = true, shift = true}},
+    j = {"tab", {ctrl = true}}, l = {"tab", {ctrl = true}},
+    q = {"w", {cmd = true}},
+}
+local slackTabs = {
+    h = {"pageup", {ctrl = true}}, k = {"pageup", {ctrl = true}},
+    j = {"pagedown", {ctrl = true}}, l = {"pagedown", {ctrl = true}},
+}
+local slackConversations = {
+    h = {"up", {alt = true}}, k = {"up", {alt = true}},
+    j = {"down", {alt = true}}, l = {"down", {alt = true}},
+}
+local optionShortcuts = {
+    ["com.apple.finder"] = finderTabs,
+    ["com.tinyspeck.slackmacgap"] = slackTabs,
+}
 local shortcutEventTag = 0x4354524c
 local keyEvent = hs.eventtap.event
 
@@ -74,7 +91,7 @@ appShortcuts = hs.eventtap.new({keyEvent.types.keyDown, keyEvent.types.keyUp}, f
     end
 
     local flags = event:getFlags()
-    if not flags.ctrl or flags.cmd or flags.alt then
+    if flags.cmd or (not flags.ctrl and not flags.alt) or (flags.ctrl and flags.alt) then
         return false
     end
     local key = hs.keycodes.map[code]
@@ -87,7 +104,17 @@ appShortcuts = hs.eventtap.new({keyEvent.types.keyDown, keyEvent.types.keyUp}, f
     if not app then
         return false
     end
-    if app:bundleID() == "com.mitchellh.ghostty" and not flags.shift and
+    local bundleID = app:bundleID()
+    local bindings = flags.alt and optionShortcuts[bundleID]
+        or (flags.ctrl and bundleID == "com.tinyspeck.slackmacgap" and slackConversations)
+    local binding = not flags.shift and bindings and bindings[key]
+    if binding then
+        local shortcut = {app = app, code = hs.keycodes.map[binding[1]], flags = binding[2]}
+        heldShortcuts[code] = shortcut
+        return sendShortcut(event, shortcut)
+    end
+    if flags.alt then return false end
+    if bundleID == "com.mitchellh.ghostty" and not flags.shift and
         (key == "left" or key == "right") then
         -- Ghostty already sends Meta-B/F for Option+Arrow. Route Ctrl+Arrow
         -- through that working binding even in windows with an older config.
@@ -95,7 +122,7 @@ appShortcuts = hs.eventtap.new({keyEvent.types.keyDown, keyEvent.types.keyUp}, f
         heldShortcuts[code] = shortcut
         return sendShortcut(event, shortcut)
     end
-    if terminalApps[app:bundleID()] or nativeShortcutApps[app:bundleID()] then
+    if terminalApps[bundleID] or nativeShortcutApps[bundleID] then
         return false
     end
 

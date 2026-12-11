@@ -1,5 +1,9 @@
 # Keybinding conventions
 
+The [Mac navigation cheat sheet](navigation/README.md) covers tab, pane, and
+window controls, including the Slack and Finder exceptions to the general
+Hammerspoon shortcuts below.
+
 This page is intentionally not an exhaustive shortcut list. Annotated `#@`
 entries in `private_dot_config/sway/conf.d/50-keybindings.conf.tmpl` are the
 source of truth. On a running Sway session, `Super+/` renders those annotations
@@ -54,8 +58,8 @@ Actions follow each app's macOS bindings; not every app implements every action.
 Terminal, iTerm2, Kitty, Alacritty, WezTerm, Warp, and Hyper are excluded
 so their Ctrl shortcuts retain terminal behavior. Ghostty is also excluded
 except that Ctrl+Left/Right is routed to its Option+Arrow word bindings.
-Combinations including
-Option or Command, and unlisted Ctrl shortcuts, pass through unchanged.
+Slack and Finder also use the app-specific navigation keys in the cheat sheet.
+Other Option or Command combinations and unlisted Ctrl shortcuts pass through.
 Ghostty binds Ctrl+Shift+V to paste from the system clipboard and
 Ctrl+Left/Right to move by word in terminal input; the latter also works in
 older Ghostty windows through Hammerspoon's Option+Arrow routing.

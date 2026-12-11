@@ -26,6 +26,20 @@ class AeroSpaceSessionTests(unittest.TestCase):
         ]
         self.assertEqual(session.restore_plan(saved, current), [(81, "3"), (82, "2")])
 
+    def test_login_can_collect_all_windows_on_workspace_ten(self):
+        saved = [
+            session.Window(11, 100, "terminal", "Shell", "1"),
+            session.Window(12, 101, "editor", "Project", "2"),
+            session.Window(13, 102, "chat", "Channel", "10"),
+        ]
+        current = [
+            session.Window(81, 200, "terminal", "Shell", "10"),
+            session.Window(82, 201, "editor", "Project", "10"),
+            session.Window(83, 202, "chat", "Channel", "10"),
+            session.Window(84, 203, "music", "Player", "10"),
+        ]
+        self.assertEqual(session.restore_plan(saved, current), [(81, "1"), (82, "2")])
+
     def test_profile_suffix_does_not_match_unrelated_code_projects(self):
         saved = [session.Window(11, 100, "com.microsoft.VSCode", "alpha — Work Profile", "2")]
         current = [session.Window(81, 200, "com.microsoft.VSCode", "beta — Work Profile", "1")]

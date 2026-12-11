@@ -14,7 +14,7 @@ for i, key in ipairs({
     "a", "b", "c", "d", "f", "g", "h", "i", "k", "l", "n", "o", "p",
     "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "0", "1", "2",
     "3", "4", "5", "6", "7", "8", "9", "-", "=", "/", "left", "right",
-    "delete", "forwarddelete", "home", "end", "up", "down", "tab",
+    "delete", "forwarddelete", "home", "end", "up", "down", "tab", "j", "pageup", "pagedown",
 }) do
     codes[key], codes[i] = i, key
 end
@@ -196,6 +196,22 @@ end
 unchanged("h", {ctrl = true})
 unchanged("tab", {ctrl = true})
 unchanged("a", {ctrl = true, shift = true})
+for _, key in ipairs({"h", "j", "k", "l"}) do
+    local previous = key == "h" or key == "k"
+    frontApp = app("com.apple.finder")
+    chord(key, {alt = true}, "tab", {ctrl = true, shift = previous})
+    frontApp = app("com.tinyspeck.slackmacgap")
+    chord(key, {alt = true}, previous and "pageup" or "pagedown", {ctrl = true})
+    chord(key, {ctrl = true}, previous and "up" or "down", {alt = true})
+    unchanged(key, {cmd = true, alt = true})
+    unchanged(key, {ctrl = true, alt = true})
+    unchanged(key, {alt = true, shift = true})
+    frontApp = app("com.google.Chrome")
+    unchanged(key, {alt = true})
+end
+unchanged("q", {alt = true})
+frontApp = app("com.apple.finder")
+chord("q", {alt = true}, "w", {cmd = true})
 frontApp = app("com.mitchellh.ghostty")
 chord("left", {ctrl = true}, "left", {alt = true}, true)
 chord("right", {ctrl = true}, "right", {alt = true}, true)

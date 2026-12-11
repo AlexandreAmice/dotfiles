@@ -637,6 +637,17 @@ assert resolve('ctrl+backspace', editorTextFocus=True)['command'] == 'deleteWord
 assert resolve('ctrl+z', textInputFocus=True)['command'] == 'undo'
 assert resolve('ctrl+y', textInputFocus=True)['command'] == 'redo'
 assert resolve('ctrl+s')['command'] == 'workbench.action.files.save'
+for multiple in (False, True):
+    editor = dict(editorAreaFocus=True, editorTextFocus=True, multipleEditorGroups=multiple)
+    for key, direction in zip('hjkl', ('Left', 'Below', 'Above', 'Right')):
+        assert resolve('ctrl+' + key, **editor)['command'] == f'workbench.action.focus{direction}GroupWithoutWrap'
+        assert resolve('ctrl+' + key, **editor, terminalFocus=True) is None
+    for key in 'hjkl':
+        step = 'previous' if key in 'hk' else 'next'
+        assert resolve('alt+' + key, **editor)['command'] == f'workbench.action.{step}EditorInGroup'
+    assert resolve('alt+q', **editor)['command'] == 'workbench.action.closeActiveEditor'
+    close_group = resolve('ctrl+alt+q', **editor)
+    assert (close_group['command'] if close_group else None) == ('workbench.action.closeEditorsAndGroup' if multiple else None)
 SHORTCUTS
 ok 'VS Code editor and terminal shortcut separation'
 if command -v luajit >/dev/null 2>&1; then

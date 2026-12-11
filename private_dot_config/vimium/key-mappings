@@ -1,0 +1,5 @@
+map <a-h> previousTab
+map <a-k> previousTab
+map <a-j> nextTab
+map <a-l> nextTab
+map <a-q> removeTab

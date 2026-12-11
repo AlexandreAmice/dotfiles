@@ -1,0 +1,10 @@
+{
+  "settingsVersion": "2.4.2",
+  "keyMappings": {{ include "private_dot_config/vimium/key-mappings" | trimSuffix "\n" | toRawJson }},
+  "exclusionRules": [
+    {
+      "pattern": "https?://mail.google.com/*",
+      "passKeys": "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/?#*"
+    }
+  ]
+}
