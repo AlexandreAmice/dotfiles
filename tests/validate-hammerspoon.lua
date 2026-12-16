@@ -52,8 +52,9 @@ hs = {
             end,
         },
     },
-    caffeinate = {watcher = {
-        systemWillPowerOff = 1,
+    caffeinate = {sessionProperties = function() return {} end, watcher = {
+        systemWillPowerOff = 1, screensDidLock = 2, screensDidUnlock = 3,
+        systemWillSleep = 4, systemDidWake = 5,
         new = function(fn)
             powerEvent = fn
             return {
@@ -70,6 +71,7 @@ hs = {
             complete = completion,
             start = function(self)
                 self.pid = tonumber(args[4])
+                self.resume = args[5]
                 sessionTasks[#sessionTasks + 1] = self
                 return self
             end,
@@ -138,11 +140,24 @@ assert(sessionTasks[2].terminated)
 sessionApp = aeroSpace(102)
 appEvent(nil, appEvents.launched, sessionApp)
 assert(#sessionTasks == 3 and sessionTasks[3].pid == 102)
-sessionTasks[3].complete(1, "", "")
+local power = hs.caffeinate.watcher
+powerEvent(power.screensDidLock)
+assert(sessionTasks[3].terminated)
+powerEvent(power.systemWillSleep)
+powerEvent(power.systemDidWake)
+appEvent(nil, appEvents.launched, sessionApp)
+assert(#sessionTasks == 3, "a locked wake must preserve the saved layout")
+powerEvent(power.screensDidUnlock)
+powerEvent(power.screensDidUnlock)
+assert(#sessionTasks == 4 and sessionTasks[4].resume == "--resume")
+powerEvent(power.systemWillSleep)
+powerEvent(power.systemDidWake)
+assert(sessionTasks[4].terminated and #sessionTasks == 5 and sessionTasks[5].resume == "--resume")
+sessionTasks[5].complete(1, "", "")
 powerEvent(hs.caffeinate.watcher.systemWillPowerOff)
 assert(restart.stopped, "shutdown must cancel scheduled worker retries")
 appEvent(nil, appEvents.launched, aeroSpace(103))
-assert(#sessionTasks == 3, "shutdown must prevent workers from restarting")
+assert(#sessionTasks == 5, "shutdown must prevent workers from restarting")
 hs.shutdownCallback()
 assert(appWatcherStopped and powerWatcherStopped)
 print("AeroSpace snapshot worker stops on logout and shutdown")

@@ -87,6 +87,26 @@ class AeroSpaceSessionTests(unittest.TestCase):
         self.assertEqual(calls, ["wait", "sample", "wait"])
         self.assertEqual(lock.getvalue(), "server")
 
+    def test_unlock_restores_surviving_windows_once_as_they_reappear(self):
+        saved = [session.Window(i, 100, "browser", "same title", str(i)) for i in (2, 3, 4)]
+        moved = session.Window(2, 100, "browser", "new tab title", "1")
+        late = session.Window(3, 100, "browser", "", "1")
+        placed = session.Window(4, 100, "browser", "", "7")
+        unrelated = session.Window(9, 200, "browser", "same title", "1")
+        with patch.object(session, "read_snapshot", return_value=saved), \
+             patch.object(session, "read_windows", side_effect=[[], [moved, placed, unrelated],
+                                                              [moved, late], StopIteration]), \
+             patch.object(session.time, "sleep"), patch.object(session, "write_snapshot") as write, \
+             patch.object(session, "aerospace") as command:
+            with self.assertRaises(StopIteration):
+                session.snapshot_loop(Path("unused"), startup_lock=io.StringIO("server"), server="server",
+                                      alive=lambda: True, resume=True)
+        self.assertEqual([call.args for call in command.call_args_list], [
+            ("move-node-to-workspace", "--window-id", "2", "--", "2"),
+            ("move-node-to-workspace", "--window-id", "3", "--", "3"),
+        ])
+        write.assert_not_called()
+
     def test_invalid_snapshot_shapes_are_ignored(self):
         valid = session.Window(11, 100, "mail", "Mail", "2").to_row()
         invalid = [

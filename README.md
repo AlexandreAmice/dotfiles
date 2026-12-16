@@ -154,7 +154,9 @@ On macOS, Hammerspoon saves AeroSpace workspace assignments locally. When
 AeroSpace restarts, its worker gives applications 30 seconds to reopen before
 restoring matching windows. If they all reopen on one workspace, the worker
 restores assignments from there. For a mixed layout, it only moves matches from
-workspace 1. Snapshots contain window titles and stay in the local AeroSpace
+workspace 1. Locking or sleeping pauses snapshots. After unlock or wake, the
+worker checks for surviving windows that landed on workspace 1 and moves them
+back to their saved workspaces. Snapshots contain window titles and stay in the local AeroSpace
 state directory. The native menu bar auto-hides and SketchyBar displays the
 workspaces at the top edge and JankyBorders outlines the focused window on macOS 14 and later.
 

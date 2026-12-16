@@ -1,8 +1,11 @@
--- Stop the snapshot worker when macOS requests logout, before apps close.
+-- Freeze the last interactive layout before lock, sleep, or logout.
 local bundleID = "bobko.aerospace"
 local helper = os.getenv("HOME") .. "/.local/libexec/aerospace/workspace-session"
 local worker, retry, serverPID
-local shuttingDown = false
+local session = hs.caffeinate.sessionProperties() or {}
+local locked = session.CGSSessionScreenIsLocked == true
+local sleeping, shuttingDown = false, false
+local resumePending = locked
 local logger = hs.logger.new("workspace-session")
 
 local function stopWorker()
@@ -13,7 +16,7 @@ local function stopWorker()
     if stopped then stopped:terminate() end
 end
 
-local function launchWorker(pid)
+local function launchWorker(pid, resume)
     local task
     local function completed(code, _, stderr)
         if worker ~= task then return end
@@ -23,16 +26,18 @@ local function launchWorker(pid)
             retry = nil
             local app = hs.application.get(bundleID)
             if app and app:pid() == pid then
-                launchWorker(pid)
+                launchWorker(pid, resume)
             else
                 serverPID = nil
             end
         end)
     end
-    task = hs.task.new("/usr/bin/env", completed, {
+    local args = {
         "PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin", helper,
         tostring(hs.processInfo.processID), tostring(pid),
-    })
+    }
+    if resume then args[#args + 1] = "--resume" end
+    task = hs.task.new("/usr/bin/env", completed, args)
     worker = task
     if not task or not task:start() then
         completed(1, nil, "Could not start the AeroSpace snapshot worker")
@@ -41,10 +46,11 @@ end
 
 local function startWorker(app)
     local pid = app:pid()
-    if not shuttingDown and pid ~= serverPID and hs.fs.attributes(helper) then
+    if not (shuttingDown or locked or sleeping) and pid ~= serverPID and hs.fs.attributes(helper) then
         stopWorker()
         serverPID = pid
-        launchWorker(pid)
+        launchWorker(pid, resumePending)
+        resumePending = false
     end
 end
 
@@ -63,6 +69,24 @@ local powerWatcher = power.new(function(event)
     if event == power.systemWillPowerOff then
         shuttingDown = true
         stopWorker()
+        return
+    elseif event == power.screensDidLock then
+        locked = true
+    elseif event == power.systemWillSleep then
+        sleeping = true
+    elseif event == power.screensDidUnlock then
+        locked = false
+    elseif event == power.systemDidWake then
+        sleeping = false
+    else
+        return
+    end
+    if locked or sleeping then
+        resumePending = true
+        stopWorker()
+    else
+        local app = hs.application.get(bundleID)
+        if app then startWorker(app) end
     end
 end):start()
 
