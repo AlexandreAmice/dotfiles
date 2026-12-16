@@ -7,27 +7,13 @@ workspaces=$(aerospace list-workspaces --all --json --format \
 windows=$(aerospace list-windows --all --json --format \
     '%{workspace} %{app-bundle-id} %{app-name}' 2>/dev/null) || exit 0
 
-rows=$(jq -nr --argjson workspaces "$workspaces" --argjson windows "$windows" '
-    def app_name:
-        if .["app-bundle-id"] == "com.microsoft.VSCode" then "VS Code"
-        elif .["app-bundle-id"] == "com.google.Chrome" then "Chrome"
-        else .["app-name"] // ""
-        end;
-    ($windows | group_by(.workspace) | map({key: .[0].workspace, value: .}) | from_entries) as $by_workspace
-    | $workspaces[]
-    | .workspace as $number
-    | ($by_workspace[$number] // []) as $windows_here
-    | ($windows_here | group_by((.["app-bundle-id"] | select(. != "")) // .["app-name"])) as $apps
-    | (if ($apps | length) == 1 then $apps[0][0] | app_name else "" end) as $app
-    | [$number, .["monitor-appkit-nsscreen-screens-id"], .["workspace-is-focused"], .["workspace-is-visible"],
-       (if $app == "" then $number else $number + " " + $app end),
-       ($windows_here | length), ("•" * ($windows_here | length) // "")]
-    | @tsv
-') || exit 0
+items=$(sketchybar --query machine --query resize --query clock --query slack --query resources |
+    jq -sc 'map({key: .name, value: .bounding_rects}) | from_entries') || exit 0
+rows=$(osascript -l JavaScript "$(dirname "$0")/workspace-layout.js" "$workspaces" "$windows" "$items") || exit 0
 
 # Use the AppKit screen index, which SketchyBar also uses for display association.
 args=()
-while IFS=$'\t' read -r workspace display focused visible title count dots; do
+while IFS=$'\t' read -r workspace display focused visible title count position outer inset padding dots; do
     case "$workspace" in
         {{ range $index, $workspace := .desktop.workspaces }}{{ if $index }}|{{ end }}{{ $workspace.name }}{{ end }}) ;;
         *) continue ;;
@@ -38,14 +24,10 @@ while IFS=$'\t' read -r workspace display focused visible title count dots; do
     fill=0xff{{ .desktop.theme.surface_alt }}
     drawing=off
     dot_color=0xff{{ .desktop.theme.purple }}
-    padding=7
     label_offset=0
     if (( count )); then
         drawing=on
         label_offset=4
-        # Reserve room under short labels for 8 pt monospace dots (5 pt each).
-        dot_padding=$((count * 5 - 3))
-        if (( dot_padding > padding )); then padding=$dot_padding; fi
     fi
     if [[ $focused == true ]]; then
         label=0xff{{ .desktop.theme.background }}
@@ -56,8 +38,9 @@ while IFS=$'\t' read -r workspace display focused visible title count dots; do
         label=0xff{{ .desktop.theme.foreground }}
         background=on
     fi
-    args+=(--set "workspace.$workspace" "display=$display" "label=$title" "label.color=$label"
-        "label.y_offset=$label_offset" "label.padding_right=$padding"
+    args+=(--set "workspace.$workspace" "display=$display" "position=$position" "label=$title" "label.color=$label"
+        "padding_left=$outer" "padding_right=$outer" "icon.padding_left=$inset"
+        "label.y_offset=$label_offset" "label.padding_left=$inset" "label.padding_right=$padding"
         "background.color=$fill" "background.drawing=$background"
         "icon=$dots" "icon.color=$dot_color" "icon.drawing=$drawing")
 done <<< "$rows"

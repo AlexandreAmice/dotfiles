@@ -1,0 +1,78 @@
+ObjC.import('AppKit');
+
+function run(argv) {
+    const workspaces = JSON.parse(argv[0]);
+    const windows = JSON.parse(argv[1]);
+    const items = JSON.parse(argv[2]);
+    const screens = $.NSScreen.screens;
+    const family = {{ .desktop.fonts.terminal | quote }};
+    const font = $.NSFontManager.sharedFontManager.fontWithFamilyTraitsWeightSize(family, 0, 6, 12);
+    const attributes = $.NSDictionary.dictionaryWithObjectForKey(
+        font.isNil() ? $.NSFont.monospacedSystemFontOfSizeWeight(12, 0) : font, $.NSFontAttributeName);
+    const width = text => Math.ceil($(text).sizeWithAttributes(attributes).width);
+    const aliases = {'com.microsoft.VSCode': 'VS Code', 'com.google.Chrome': 'Chrome'};
+    const rows = [];
+
+    // SketchyBar places items in creation order even when AeroSpace lists them in a different order.
+    for (const number of {{ .desktop.workspaces | toJson }}.map(w => w.name)) {
+        const ws = workspaces.find(w => w.workspace === number);
+        if (!ws) continue;
+        const display = ws['monitor-appkit-nsscreen-screens-id'];
+        const here = windows.filter(w => w.workspace === number);
+        const apps = new Set(here.map(w => w['app-bundle-id'] || w['app-name']));
+        const app = apps.size === 1 ? aliases[here[0]['app-bundle-id']] || here[0]['app-name'] : '';
+        const title = app ? number + ' ' + app.replace(/[\t\r\n]/g, ' ') : number;
+        rows.push({number, display, title, shown: title, position: 'left',
+            focused: ws['workspace-is-focused'], visible: ws['workspace-is-visible'],
+            outer: 4, inset: 7, count: here.length, dots: '•'.repeat(here.length), padding: Math.max(7, here.length * 5 - 3)});
+    }
+
+    for (let i = 0; i < screens.count; i++) {
+        const screen = screens.objectAtIndex(i);
+        if (screen.safeAreaInsets.top <= 0) continue;
+        const group = rows.filter(r => r.display === i + 1);
+        const rect = name => items[name] && items[name]['display-' + (i + 1)];
+        const span = (name, padding) => {
+            const box = rect(name);
+            return box && box.size[1] > 1 ? box.size[0] + padding : 0;
+        };
+        const left = screen.auxiliaryTopLeftArea.size.width - 12 - 14
+            - (span('machine', 8) || 42) - span('resize', 12);
+        const resourceBox = rect('resources');
+        const rightEdge = resourceBox && resourceBox.size[1] > 1
+            ? resourceBox.origin[0] - screen.frame.origin.x : screen.frame.size.width - 360;
+        const notchEnd = screen.frame.size.width - screen.auxiliaryTopRightArea.size.width + 12;
+        const right = rightEdge - notchEnd - (span('clock', 8) || 112) - span('slack', 8) - 8;
+
+        function place(limit, compact) {
+            let used = 0;
+            let pastNotch = false;
+            for (const row of group) {
+                const chars = Array.from(row.title);
+                row.shown = chars.length > limit ? chars.slice(0, limit - 1).join('') + '…' : row.title;
+                row.outer = compact ? 2 : 4;
+                row.inset = compact ? 3 : 7;
+                row.dots = compact && row.count > 3 ? '×' + row.count : '•'.repeat(row.count);
+                row.padding = Math.max(row.inset, row.dots.length * 5 - 3);
+                // Match item and label padding, with one point for glyph rounding.
+                const length = 2 * row.outer + row.inset + width(row.shown) + row.padding + 1;
+                if (!pastNotch && used + length > left) {
+                    pastNotch = true;
+                    used = 0;
+                }
+                row.position = pastNotch ? 'e' : 'left';
+                used += length;
+            }
+            return !pastNotch || used <= right;
+        }
+
+        // Only shorten labels if both sides together would collide with the status items.
+        if (!place(Infinity, false) && !place(Infinity, true)) {
+            for (let limit = 24; limit >= 4; limit--) {
+                if (place(limit, true)) break;
+            }
+        }
+    }
+    return rows.map(r => [r.number, r.display, r.focused, r.visible, r.shown, r.count,
+        r.position, r.outer, r.inset, r.padding, r.dots].join('\t')).join('\n');
+}
